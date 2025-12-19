@@ -2,9 +2,6 @@
 
 Ce dépôt contient la collection Ansible `lacrif.adcs`.
 
-<!--start requires_ansible-->
-<!--end requires_ansible-->
-
 ## Prérequis externes
 
 Certains modules et plugins nécessitent des bibliothèques externes. Veuillez consulter
@@ -12,13 +9,17 @@ les prérequis pour chaque plugin ou module que vous utilisez dans la documentat
 
 ## Contenu inclus
 
-<!--start collection content-->
-<!--end collection content-->
+### Modules
 
-## Utilisation de cette collection
+- **certsrv** - Génère une demande de certificat dans ADCS
+- **certsrv_info** - Récupère un certificat depuis ADCS
+
+## Installation depuis GitHub
+
+Pour installer cette collection directement depuis GitHub :
 
 ```bash
-ansible-galaxy collection install lacrif.adcs
+ansible-galaxy collection install git+https://github.com/lacrif/ansible-collection-adcs.git
 ```
 
 Vous pouvez également l'inclure dans un fichier `requirements.yml` et l'installer via
@@ -26,44 +27,172 @@ Vous pouvez également l'inclure dans un fichier `requirements.yml` et l'install
 
 ```yaml
 collections:
-  - name: lacrif.adcs
-```
-
-Pour mettre à jour la collection vers la dernière version disponible, exécutez la commande suivante :
-
-```bash
-ansible-galaxy collection install lacrif.adcs --upgrade
-```
-
-Vous pouvez aussi installer une version spécifique de la collection, par exemple si vous
-devez revenir à une version antérieure en cas de problème avec la dernière version
-(merci de signaler tout problème dans ce dépôt). Utilisez la syntaxe suivante où `X.Y.Z`
-peut être n'importe quelle [version disponible](https://galaxy.ansible.com/lacrif/adcs) :
-
-```bash
-ansible-galaxy collection install lacrif.adcs:==X.Y.Z
+  - name: https://github.com/lacrif/ansible-collection-adcs.git
+    type: git
+    version: main
 ```
 
 Consultez [Utilisation des collections Ansible](https://docs.ansible.com/ansible/latest/user_guide/collections_using.html)
 pour plus de détails.
 
-## Notes de version
+## Exemples d'utilisation
 
-Consultez le [journal des modifications](https://github.com/ansible-collections/lacrif.adcs/tree/main/CHANGELOG.rst).
+### Module certsrv
 
-## Feuille de route
+Le module `certsrv` permet de soumettre une demande de certificat à un serveur ADCS.
 
-<!-- Optionnel. Incluez la feuille de route de cette collection et la stratégie de versionnement proposée. -->
+#### Variables disponibles
 
-## Plus d'informations
+| Variable | Type | Requis | Défaut | Description |
+|----------|------|--------|--------|-------------|
+| `url` | string | Oui | - | URL du serveur ADCS (ex: `https://serveur/certsrv`) |
+| `username` | string | Oui | - | Nom d'utilisateur pour l'authentification (format: `DOMAINE\utilisateur`) |
+| `password` | string | Oui | - | Mot de passe de l'utilisateur |
+| `certrequest` | string | Oui | - | Données de la demande de certificat au format PEM (CSR) |
+| `mode` | string | Non | `newreq` | Mode de la requête |
+| `certattrib` | string | Non | `CertificateTemplate:ServerWeb` | Attributs du certificat, notamment le modèle à utiliser |
+| `targetstoreflags` | string | Non | `0` | Drapeaux du magasin cible |
+| `savecert` | string | Non | `yes` | Indicateur pour sauvegarder le certificat |
 
-- [Forum de développement des collections Ansible](https://forum.ansible.com/c/project/collection-development/27)
-- [Guide utilisateur Ansible](https://docs.ansible.com/ansible/devel/user_guide/index.html)
-- [Guide développeur Ansible](https://docs.ansible.com/ansible/devel/dev_guide/index.html)
-- [Liste de contrôle des collections Ansible](https://docs.ansible.com/ansible/devel/community/collection_contributors/collection_requirements.html)
-- [Code de conduite de la communauté Ansible](https://docs.ansible.com/ansible/devel/community/code_of_conduct.html)
-- [The Bullhorn (newsletter des contributeurs Ansible)](https://docs.ansible.com/ansible/devel/community/communication.html#the-bullhorn)
-- [Actualités pour les mainteneurs](https://forum.ansible.com/tag/news-for-maintainers)
+#### Exemple de playbook
+
+```yaml
+---
+- name: Demander un certificat auprès d'ADCS
+  hosts: localhost
+  gather_facts: false
+  
+  tasks:
+    - name: Soumettre une demande de certificat
+      lacrif.adcs.certsrv:
+        url: "https://ca.exemple.local/certsrv"
+        username: "DOMAINE\\srv_adcs"
+        password: "MotDePasseSecurise!"
+        certrequest: |
+          -----BEGIN CERTIFICATE REQUEST-----
+          MIIC2zCCAcMCAQAwSzELMAkGA1UEBhMCRlIxDzANBgNVBAgMBkZyYW5jZTEPMA0G
+          A1UEBwwGUGFyaXMxGjAYBgNVBAMMEXNlcnZldXIuZXhlbXBsZS5mcg==
+          -----END CERTIFICATE REQUEST-----
+        mode: "newreq"
+        certattrib: "CertificateTemplate:WebServer"
+        targetstoreflags: "0"
+        savecert: "yes"
+      register: cert_result
+
+    - name: Afficher l'ID de la requête
+      debug:
+        msg: "ID de la requête : {{ cert_result.objects.reqid }}"
+
+    - name: Afficher le certificat obtenu
+      debug:
+        msg: "{{ cert_result.objects.certificate }}"
+```
+
+#### Valeurs de retour
+
+- `reqid` : L'identifiant de la requête de certificat dans ADCS
+- `certificate` : Le certificat émis au format PEM
+
+### Module certsrv_info
+
+Le module `certsrv_info` permet de récupérer un certificat déjà émis depuis le serveur ADCS en utilisant son ID de requête.
+
+#### Variables disponibles
+
+| Variable | Type | Requis | Défaut | Description |
+|----------|------|--------|--------|-------------|
+| `url` | string | Oui | - | URL du serveur ADCS (ex: `https://serveur/certsrv`) |
+| `username` | string | Oui | - | Nom d'utilisateur pour l'authentification (format: `DOMAINE\utilisateur`) |
+| `password` | string | Oui | - | Mot de passe de l'utilisateur |
+| `reqid` | string | Oui | - | Identifiant de la requête de certificat |
+
+#### Exemple de playbook
+
+```yaml
+---
+- name: Récupérer un certificat depuis ADCS
+  hosts: localhost
+  gather_facts: false
+  
+  tasks:
+    - name: Obtenir un certificat existant
+      lacrif.adcs.certsrv_info:
+        url: "https://ca.exemple.local/certsrv"
+        username: "DOMAINE\\srv_adcs"
+        password: "MotDePasseSecurise!"
+        reqid: "10408"
+      register: cert_info
+
+    - name: Afficher le certificat
+      debug:
+        msg: "{{ cert_info.objects.certificate }}"
+
+    - name: Sauvegarder le certificat dans un fichier
+      copy:
+        content: "{{ cert_info.objects.certificate }}"
+        dest: "/tmp/certificat_{{ cert_info.objects.reqid }}.cer"
+```
+
+#### Valeurs de retour
+
+- `reqid` : L'identifiant de la requête de certificat
+- `certificate` : Le certificat au format PEM
+
+### Exemple complet : Workflow de génération de certificat
+
+```yaml
+---
+- name: Workflow complet de génération de certificat
+  hosts: localhost
+  gather_facts: false
+  
+  vars:
+    adcs_url: "https://ca.exemple.local/certsrv"
+    adcs_username: "DOMAINE\\srv_adcs"
+    adcs_password: "{{ vault_adcs_password }}"
+    cert_common_name: "application.exemple.local"
+    
+  tasks:
+    - name: Générer une clé privée
+      community.crypto.openssl_privatekey:
+        path: "/tmp/{{ cert_common_name }}.key"
+        size: 2048
+        type: RSA
+
+    - name: Générer une CSR
+      community.crypto.openssl_csr:
+        path: "/tmp/{{ cert_common_name }}.csr"
+        privatekey_path: "/tmp/{{ cert_common_name }}.key"
+        common_name: "{{ cert_common_name }}"
+        country_name: "FR"
+        state_or_province_name: "Ile-de-France"
+        locality_name: "Paris"
+        organization_name: "MonEntreprise"
+        organizational_unit_name: "IT"
+
+    - name: Lire le contenu de la CSR
+      slurp:
+        src: "/tmp/{{ cert_common_name }}.csr"
+      register: csr_content
+
+    - name: Soumettre la demande de certificat à ADCS
+      lacrif.adcs.certsrv:
+        url: "{{ adcs_url }}"
+        username: "{{ adcs_username }}"
+        password: "{{ adcs_password }}"
+        certrequest: "{{ csr_content.content | b64decode }}"
+        certattrib: "CertificateTemplate:WebServer"
+      register: cert_request
+
+    - name: Sauvegarder le certificat
+      copy:
+        content: "{{ cert_request.objects.certificate }}"
+        dest: "/tmp/{{ cert_common_name }}.crt"
+
+    - name: Afficher l'ID de la requête
+      debug:
+        msg: "Certificat généré avec succès. ID de requête : {{ cert_request.objects.reqid }}"
+```
 
 ## Licence
 
