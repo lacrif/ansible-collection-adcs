@@ -1,0 +1,17 @@
+---
+adcs_certsrv_url: "https://localhost/certsrv"
+adcs_certsrv_username: "lacrif"
+adcs_certsrv_password: "lacrif"
+adcs_certsrv_common_name: "myserver.home.me"
+adcs_certsrv_subject_alt_name: "DNS:myserver.home.me,DNS:www.myserver.home.me"
+adcs_certsrv_organization_name: "HOME"
+adcs_certsrv_organizational_unit_name: "ME"
+adcs_certsrv_country_name: "FR"
+adcs_certsrv_locality_name: "LYON"
+
+adcs_certsrv_dir_path: "/tmp/{{ adcs_certsrv_common_name }}"
+adcs_certsrv_csr_path: "{{ adcs_certsrv_dir_path }}/{{ adcs_certsrv_common_name }}.csr"
+adcs_certsrv_crt_path: "{{ adcs_certsrv_dir_path }}/{{ adcs_certsrv_common_name }}.crt"
+adcs_certsrv_key_path: "{{ adcs_certsrv_dir_path }}/{{ adcs_certsrv_common_name }}.key"
+adcs_certsrv_pem_path: "{{ adcs_certsrv_dir_path }}/{{ adcs_certsrv_common_name }}.pem"
+adcs_certsrv_pfx_path: "{{ adcs_certsrv_dir_path }}/{{ adcs_certsrv_common_name }}.pfx"

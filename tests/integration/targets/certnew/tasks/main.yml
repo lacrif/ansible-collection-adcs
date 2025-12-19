@@ -1,0 +1,58 @@
+---
+- name: "Create directory PKI if it does not exist"
+  # Crée le répertoire temporaire où seront placés les fichiers générés
+  ansible.builtin.file:
+    path: "{{ adcs_certsrv_dir_path }}"
+    state: "directory"
+    mode: "0755"
+
+- name: "Generate KEY"
+  # Génère une clé privée RSA 2048 bits (stockée dans key_path)
+  community.crypto.openssl_privatekey:
+    path: "{{ adcs_certsrv_key_path }}"
+    size: 2048
+    type: "RSA"
+
+- name: "Generate CSR"
+  # Crée une CSR à partir de la clé privée et des informations de sujet
+  community.crypto.openssl_csr:
+    path: "{{ adcs_certsrv_csr_path }}"
+    privatekey_path: "{{ adcs_certsrv_key_path }}"
+    common_name: "{{ adcs_certsrv_common_name }}"
+    organization_name: "{{ adcs_certsrv_organization_name }}"
+    country_name: "{{ adcs_certsrv_country_name }}"
+    organizational_unit_name: "{{ adcs_certsrv_organizational_unit_name }}"
+    subject_alt_name: "{{ adcs_certsrv_subject_alt_name }}"
+
+- name: "Read CSR"
+  ansible.builtin.slurp:
+    src: "{{ adcs_certsrv_csr_path }}"
+  register: adcs_certsrv_csr_data
+
+- name: "Generate CRT"
+  lacrif.adcs.certsrv:
+    url: "{{ adcs_certsrv_url }}"
+    username: "{{ adcs_certsrv_username }}"
+    password: "{{ adcs_certsrv_password }}"
+    certrequest: "{{ lookup('file', adcs_certsrv_csr_path) }}"
+    mode: "newreq"
+    certattrib: "CertificateTemplate:ServeurWeb10ansExportCle"
+    targetstoreflags: "0"
+    savecert: "yes"
+  register: adcs_certsrv_output
+
+- name: Debug
+  ansible.builtin.debug:
+    var: adcs_certsrv_output
+
+- name: "Get CRT"
+  lacrif.adcs.certsrv_info:
+    url: "{{ adcs_certsrv_url }}"
+    username: "{{ adcs_certsrv_username }}"
+    password: "{{ adcs_certsrv_password }}"
+    reqid: "{{ adcs_certsrv_output.objects.reqid }}"
+  register: adcs_certsrv_getcrt_output
+
+- name: Debug
+  ansible.builtin.debug:
+    var: adcs_certsrv_getcrt_output

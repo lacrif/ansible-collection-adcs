@@ -1,0 +1,46 @@
+---
+# This collection is initialized by https://github.com/ansible/ansible-creator 25.10.0
+
+# See https://docs.ansible.com/ansible/latest/dev_guide/collections_galaxy_meta.html
+
+namespace: "lacrif"
+name: "adcs"
+version: 1.0.0
+readme: README.md
+authors:
+  - Lacrif
+
+description: Collection Ansible pour l'intégration avec Microsoft Active Directory Certificate Services (ADCS)
+license_file: LICENSE
+
+tags: 
+  - adcs
+  - certificate
+  - pki
+  - windows
+  - security
+  - microsoft
+
+dependencies:
+  "community.crypto": ">=2.0.0"
+  "community.general": ">=5.0.0"
+
+repository: https://github.com/lacrif/ansible-collection-adcs
+documentation: https://github.com/lacrif/ansible-collection-adcs
+homepage: https://github.com/lacrif/ansible-collection-adcs
+issues: https://github.com/lacrif/ansible-collection-adcs/issues
+
+build_ignore:
+  - .gitignore
+  - '*.pyc'
+  - '*.retry'
+  - 'tests/output'
+  - '*.tar.gz'
+  - '.git'
+  - '.github'
+  - '.gitlab-ci.yml'
+  - '.pytest_cache'
+  - '.coverage'
+  - '.tox'
+  - '.vscode'
+  - 'changelogs/.plugin-cache.yaml'
